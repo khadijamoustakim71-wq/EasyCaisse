@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use App\Services\AuthService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    // S'inscrire (rôle caissier par défaut)
+    public function __construct(private AuthService $auth)
+    {
+    }
+
     public function register(Request $r)
     {
         $d = $r->validate([
@@ -16,30 +18,28 @@ class AuthController extends Controller
             'prenom' => 'required',
             'login' => 'required|unique:users',
             'password' => 'required|min:6',
+            'role' => 'required|in:caissier,gerant',
         ]);
-        $d['password'] = Hash::make($d['password']);
-        $d['role'] = 'caissier';
-        $u = User::create($d);
 
-        return response()->json(['user' => $u, 'token' => $u->createToken('auth')->plainTextToken], 201);
+        return response()->json($this->auth->register($d), 201);
     }
 
-    // Se connecter
     public function login(Request $r)
     {
         $c = $r->validate(['login' => 'required', 'password' => 'required']);
-        $u = User::where('login', $c['login'])->first();
 
-        if (!$u || !Hash::check($c['password'], $u->password)) {
+        $resultat = $this->auth->login($c['login'], $c['password']);
+        if (!$resultat) {
             return response()->json(['message' => 'Login ou mot de passe incorrect'], 401);
         }
-        return response()->json(['user' => $u, 'token' => $u->createToken('auth')->plainTextToken]);
+
+        return response()->json($resultat);
     }
 
-    // Se déconnecter
     public function logout(Request $r)
     {
-        $r->user()->currentAccessToken()->delete();
+        $this->auth->logout($r->user());
+
         return response()->json(['message' => 'Déconnecté']);
     }
 

@@ -6,7 +6,7 @@ import { Logo } from '../components/Navbar'
 export default function Login() {
   const nav = useNavigate()
   const [mode, setMode] = useState('login') // 'login' | 'register'
-  const [form, setForm] = useState({ nom: '', prenom: '', login: '', password: '' })
+  const [form, setForm] = useState({ nom: '', prenom: '', login: '', password: '', role: 'caissier' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
@@ -47,6 +47,15 @@ export default function Login() {
               <div><label htmlFor="nom">Nom</label><input id="nom" className="input" value={form.nom} onChange={set('nom')} required /></div>
               <div><label htmlFor="prenom">Prénom</label><input id="prenom" className="input" value={form.prenom} onChange={set('prenom')} required /></div>
             </>
+          )}
+          {mode === 'register' && (
+            <div>
+              <label htmlFor="role">Rôle</label>
+              <select id="role" className="input" value={form.role} onChange={set('role')}>
+                <option value="caissier">Caissier</option>
+                <option value="gerant">Gérant</option>
+              </select>
+            </div>
           )}
           <div><label htmlFor="login">Login</label><input id="login" className="input" value={form.login} onChange={set('login')} required /></div>
           <div><label htmlFor="pw">Mot de passe</label><input id="pw" type="password" className="input" value={form.password} onChange={set('password')} required /></div>

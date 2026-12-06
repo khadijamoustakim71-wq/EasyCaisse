@@ -3,14 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\UserService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
+    public function __construct(private UserService $service)
+    {
+    }
+
     public function index()
     {
-        return User::orderBy('nom')->get();
+        return $this->service->all();
     }
 
     public function store(Request $r)
@@ -22,8 +26,8 @@ class UserController extends Controller
             'password' => 'required|min:6',
             'role' => 'required|in:caissier,gerant',
         ]);
-        $d['password'] = Hash::make($d['password']);
-        return response()->json(User::create($d), 201);
+
+        return response()->json($this->service->create($d), 201);
     }
 
     public function show(User $user)
@@ -40,21 +44,14 @@ class UserController extends Controller
             'password' => 'nullable|min:6',
             'role' => 'sometimes|in:caissier,gerant',
         ]);
-        if (!empty($d['password'])) {
-            $d['password'] = Hash::make($d['password']);
-        } else {
-            unset($d['password']);
-        }
-        $user->update($d);
-        return $user;
+
+        return $this->service->update($user, $d);
     }
 
     public function destroy(Request $r, User $user)
     {
-        if ($user->id === $r->user()->id) {
-            return response()->json(['message' => 'Vous ne pouvez pas supprimer votre propre compte'], 422);
-        }
-        $user->delete();
+        $this->service->delete($r->user(), $user);
+
         return response()->json(['message' => 'Supprimé']);
     }
 }
